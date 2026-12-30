@@ -1,0 +1,15 @@
+{
+  "name": "nova-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nova — a fast, Claude-like AI chat app with live web search and cited sources. Runs in the browser, in VS Code, and on GitHub Pages.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

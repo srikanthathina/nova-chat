@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Nova — a fast, accurate AI chat assistant that searches the web and cites its sources." />
+  <meta name="theme-color" content="#faf9f5" />
+  <title>Nova — AI chat with web search</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c96442'/%3E%3Cpath d='M16 5l2.4 7.6L26 15l-7.6 2.4L16 25l-2.4-7.6L6 15l7.6-2.4L16 5Z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar" aria-label="Chat history">
+      <div class="sidebar-head">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2L12 2Z"/></svg>
+          </span>
+          <span class="brand-name">Nova</span>
+        </div>
+        <button id="close-sidebar" type="button" class="icon-btn only-mobile" aria-label="Close sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <button id="new-chat" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>New chat</span>
+      </button>
+
+      <div class="chat-list-label">Recents</div>
+      <nav id="chat-list" aria-label="Conversations"></nav>
+
+      <div class="sidebar-foot">
+        <button id="theme-toggle" type="button" class="ghost-btn" aria-label="Toggle dark mode"></button>
+      </div>
+    </aside>
+
+    <div id="scrim"></div>
+
+    <main id="main">
+      <header id="topbar">
+        <button id="menu-btn" type="button" class="icon-btn" aria-label="Open sidebar">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <h2 id="chat-title">New chat</h2>
+        <span class="top-badge" title="Free streaming model with live web search">
+          <span class="live-dot" aria-hidden="true"></span>Nova&nbsp;1 · Web
+        </span>
+      </header>
+
+      <section id="messages" aria-live="polite">
+        <div id="messages-inner"></div>
+      </section>
+
+      <footer id="composer-wrap">
+        <form id="composer" autocomplete="off">
+          <label for="input" class="sr-only">Message Nova</label>
+          <textarea id="input" name="message" rows="1" placeholder="Message Nova…" enterkeyhint="send"></textarea>
+          <div class="composer-row">
+            <button id="web-toggle" type="button" class="chip" aria-pressed="true" title="Search the web for fresh sources and cite them">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg>
+              <span>Web search</span>
+            </button>
+            <span class="composer-hint">Enter to send · Shift+Enter for a new line</span>
+            <button id="stop" type="button" class="round-btn" aria-label="Stop generating" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>
+            </button>
+            <button id="send" type="submit" class="round-btn primary" aria-label="Send message">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+            </button>
+          </div>
+        </form>
+        <p class="disclaimer">Nova searches the web and cites its sources, but it can still make mistakes. Check important facts.</p>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
