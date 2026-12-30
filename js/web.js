@@ -114,7 +114,7 @@ async function searchBing(query, signal) {
 
 async function searchDuckDuckGo(query, signal) {
   const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
-  const data = JSON.parse(await fetchText(url, { timeout: 4000, signal }));
+  const data = JSON.parse(await fetchText(url, { timeout: 2000, signal }));
   const out = [];
   if (data?.AbstractText) {
     out.push({
@@ -131,13 +131,13 @@ async function searchDuckDuckGo(query, signal) {
 
 async function searchWikipedia(query, signal) {
   const api = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=2`;
-  const data = JSON.parse(await fetchText(api, { timeout: 4000, signal }));
+  const data = JSON.parse(await fetchText(api, { timeout: 2000, signal }));
   const hits = (data?.query?.search || []).slice(0, 2);
   const out = [];
   await Promise.allSettled(hits.map(async (h) => {
     const pageUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(String(h.title).replace(/ /g, '_'))}`;
     try {
-      const sum = JSON.parse(await fetchText(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(h.title).replace(/ /g, '_'))}`, { timeout: 4000, signal }));
+      const sum = JSON.parse(await fetchText(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(h.title).replace(/ /g, '_'))}`, { timeout: 2000, signal }));
       const extract = sum?.extract || '';
       out.push({
         title: sum?.title || h.title,
@@ -204,22 +204,19 @@ export async function rewriteQuery(query, { signal } = {}) {
  * @param {{signal?: AbortSignal, onProgress?: (phase: 'searching'|'reading', count?: number) => void}} opts
  * @returns {Promise<Array<{title:string,url:string,snippet:string,content:string}>>}
  */
+const _cache = new Map();
 export async function webSearch(query, { signal, onProgress } = {}) {
   const original = String(query || '').replace(/\s+/g, ' ').trim().slice(0, 300);
   if (!original) return [];
+  const cached = _cache.get(original);
+  if (cached && Date.now() - cached.t < 300000) return cached.v.map((s) => ({ ...s }));
   onProgress?.('searching');
   const rewritten = await rewriteQuery(original, { signal });
   const q = (rewritten || original).slice(0, 300);
 
-  // Bing via r.jina.ai is slow and noisy; use fast Wikipedia + DuckDuckGo only.
-  const [ddg, wiki] = await Promise.allSettled([
-    searchDuckDuckGo(q, signal),
-    searchWikipedia(q, signal),
-  ]);
-  throwIfAborted(signal);
-
+  // Fast path: DuckDuckGo is quick. Use it alone if it has an answer.
+  let out = [];
   const seen = new Set();
-  const out = [];
   const add = (r) => {
     if (!r || !r.url || !/^https?:\/\//.test(r.url)) return;
     let key;
@@ -229,14 +226,24 @@ export async function webSearch(query, { signal, onProgress } = {}) {
     seen.add(k);
     out.push(r);
   };
-  if (wiki.status === 'fulfilled') wiki.value.forEach(add);
-  if (ddg.status === 'fulfilled') ddg.value.forEach(add);
+  try {
+    const ddg = await searchDuckDuckGo(q, signal);
+    ddg.forEach(add);
+  } catch { /* fall through */ }
+  throwIfAborted(signal);
+  // Fall back to Wikipedia only if DuckDuckGo returned nothing.
+  if (!out.length) {
+    try {
+      const wiki = await searchWikipedia(q, signal);
+      wiki.forEach(add);
+    } catch { /* ignore */ }
+  }
 
-  let sources = out.slice(0, 3);
+  let sources = out.slice(0, 2);
   if (!sources.length) return [];
 
-  // Read the top 3 pages that do not already have full content.
-  const toRead = sources.filter((s) => !s.content).slice(0, 1);
+  // Skip full-page reads for speed; snippets/extracts are enough.
+  const toRead = [];
   if (toRead.length) {
     onProgress?.('reading', toRead.length);
     const reads = await Promise.allSettled(toRead.map((s) => readPage(s.url, signal)));
@@ -252,6 +259,8 @@ export async function webSearch(query, { signal, onProgress } = {}) {
     snippet: (s.snippet || '').replace(/\s+/g, ' ').trim(),
     content: (s.content || '').replace(/\s+/g, ' ').trim(),
   }));
+  if (_cache.size > 50) _cache.delete(_cache.keys().next().value);
+  _cache.set(original, { t: Date.now(), v: sources.map((s) => ({ ...s })) });
   return sources;
 }
 
@@ -259,7 +268,7 @@ export async function webSearch(query, { signal, onProgress } = {}) {
 export function buildSourcesBlock(sources) {
   return (sources || [])
     .map((s, i) => {
-      const body = (s.content || s.snippet || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+      const body = (s.content || s.snippet || '').replace(/\s+/g, ' ').trim().slice(0, 300);
       return `[${i + 1}] ${s.title} — ${s.url}\n${body}`;
     })
     .join('\n\n');

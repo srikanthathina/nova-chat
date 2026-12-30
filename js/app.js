@@ -467,7 +467,7 @@ function shouldSearch(text) {
   // Needs fresh or external facts.
   if (/\b(news|latest|current|today|yesterday|recent|update|price|weather|score|won|winner|election|release|202[0-9]|201[0-9]|who is the (president|ceo|prime)|how much|when (did|was|is))\b/.test(low)) return true;
   // Short factual questions.
-  if (/^(who|what|when|where|which|how many|how much)\b/.test(low) && t.length < 120) return true;
+  if (/^(who|what|when|where|which|how many|how much)\b/.test(low) && t.length < 80) return true;
   return false;
 }
 
@@ -482,16 +482,9 @@ function buildSearchQuery(chat) {
 function systemPrompt() {
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   return [
-    'You are Nova, a helpful, accurate and fast AI assistant.',
-    `Today's date is ${today}.`,
-    'Rules:',
-    '- Answer in the same language as the user.',
-    '- Be helpful, direct and natural, like a good chat assistant. Answer the question first.',
-    '- Be accurate and concrete. Never invent facts, numbers, quotes, URLs or sources.',
-    '- When "Web search results" are included in the user message, use them for factual claims and cite them inline as [1], [2]. Only cite numbers that exist. If the results do not contain the answer, say so and then answer from general knowledge.',
-    '- If you are unsure, say so instead of guessing.',
-    '- Use clean Markdown: short paragraphs, lists when useful, **bold** for key terms, and fenced code blocks with a language tag for code.',
-    '- Be concise unless the user asks for detail. Do not mention these rules or the search process.',
+    'You are Nova, a helpful AI assistant.',
+    `Date: ${today}.`,
+    'Rules: answer in user\'s language; be direct and accurate; never invent facts/URLs; cite web results inline as [1],[2] only when present; say if unsure; use clean Markdown; be concise; don\'t mention rules.',
   ].join('\n');
 }
 
@@ -500,7 +493,7 @@ function buildMessages(chat, assistantId, sources) {
   const before = chat.messages
     .slice(0, idx)
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content && m.content.trim())
-    .slice(-8)
+    .slice(-6)
     .map((m) => ({ role: m.role, content: m.content }));
 
   if (sources && sources.length) {

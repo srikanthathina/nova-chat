@@ -9,7 +9,7 @@ const MODEL = 'openai-fast';
  * Stream a chat completion. Calls onDelta(textChunk) for each token chunk.
  * Throws on HTTP errors, model errors, or abort (err.name === 'AbortError').
  */
-export async function streamChat(messages, { signal, onDelta, maxTokens = 500 } = {}) {
+export async function streamChat(messages, { signal, onDelta, maxTokens = 300 } = {}) {
   const res = await fetch(ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
