@@ -1,60 +1,106 @@
-// js/auth.js — lightweight client-side auth (works on static hosting, no backend).
-// Accounts are stored in this browser (localStorage). For cross-device auth, set up Firebase (see README).
+// js/auth.js — Firebase Authentication (email/password + Google).
+// Works across devices. Accounts and passwords live in Firebase, not this browser.
 
-const USERS_KEY = 'nova.users';
-const SESSION_KEY = 'nova.session';
+import { firebaseConfig as fileConfig } from './firebase-config.js';
 
-async function hashPw(pw) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.0';
+const { initializeApp, getApps } = await import(`${SDK}/firebase-app.js`);
+const { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+        signInWithPopup, GoogleAuthProvider, signOut: fbSignOut, onAuthStateChanged } =
+  await import(`${SDK}/firebase-auth.js`);
+
+const CONFIG_KEY = 'nova.firebaseConfig';
+
+export function getConfig() {
+  try {
+    const raw = localStorage.getItem(CONFIG_KEY);
+    if (raw) { const c = JSON.parse(raw); if (c && c.apiKey) return c; }
+  } catch { /* ignore */ }
+  if (fileConfig && fileConfig.apiKey) return fileConfig;
+  return null;
 }
 
-function loadUsers() {
-  try { return JSON.parse(localStorage.getItem(USERS_KEY) || '[]'); } catch { return []; }
+export function setConfig(cfg) {
+  try { localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); } catch { /* ignore */ }
+  // re-init
+  _auth = null; _ready = null;
+  init();
 }
-function saveUsers(u) { try { localStorage.setItem(USERS_KEY, JSON.stringify(u)); } catch {} }
+
+let _auth = null;
+let _ready = null;
+
+export function init() {
+  if (_ready) return _ready;
+  _ready = (async () => {
+    const cfg = getConfig();
+    if (!cfg || !cfg.apiKey) { _auth = null; return null; }
+    try {
+      const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+      _auth = getAuth(app);
+      return _auth;
+    } catch (e) {
+      console.warn('Firebase init failed', e);
+      _auth = null;
+      return null;
+    }
+  })();
+  return _ready;
+}
+
+export async function ensureAuth() {
+  if (!_auth) await init();
+  if (!_auth) throw new Error('Firebase not configured. Open "Firebase setup" and paste your config.');
+  return _auth;
+}
+
+let _user = null;
+const _listeners = new Set();
+
+export function currentUser() { return _user ? _user.email : null; }
 
 export async function signUp(email, pw) {
-  email = (email || '').trim().toLowerCase();
-  if (!email || !pw || pw.length < 4) throw new Error('Enter a valid email and a password (4+ chars).');
-  const users = loadUsers();
-  if (users.some(u => u.email === email)) throw new Error('That account already exists. Sign in instead.');
-  const hash = await hashPw(pw);
-  users.push({ email, hash });
-  saveUsers(users);
-  localStorage.setItem(SESSION_KEY, email);
-  notify();
-  return email;
+  const a = await ensureAuth();
+  const cred = await createUserWithEmailAndPassword(a, (email || '').trim(), pw);
+  _user = cred.user;
+  _listeners.forEach(cb => { try { cb(_user.email); } catch {} });
+  return _user.email;
 }
 
 export async function signIn(email, pw) {
-  email = (email || '').trim().toLowerCase();
-  const users = loadUsers();
-  const u = users.find(x => x.email === email);
-  if (!u) throw new Error('No account with that email. Sign up first.');
-  const hash = await hashPw(pw);
-  if (hash !== u.hash) throw new Error('Wrong password.');
-  localStorage.setItem(SESSION_KEY, email);
-  notify();
-  return email;
+  const a = await ensureAuth();
+  const cred = await signInWithEmailAndPassword(a, (email || '').trim(), pw);
+  _user = cred.user;
+  _listeners.forEach(cb => { try { cb(_user.email); } catch {} });
+  return _user.email;
 }
 
-export function signOut() {
-  try { localStorage.removeItem(SESSION_KEY); } catch {}
-  notify();
+export async function signInGoogle() {
+  const a = await ensureAuth();
+  const cred = await signInWithPopup(a, new GoogleAuthProvider());
+  _user = cred.user;
+  _listeners.forEach(cb => { try { cb(_user.email); } catch {} });
+  return _user.email;
 }
 
-export function currentUser() {
-  try { return localStorage.getItem(SESSION_KEY) || null; } catch { return null; }
+export async function signOutUser() {
+  if (_auth) await fbSignOut(_auth);
+  _user = null;
+  _listeners.forEach(cb => { try { cb(null); } catch {} });
 }
 
-const listeners = new Set();
 export function onAuthChange(cb) {
-  listeners.add(cb);
-  cb(currentUser());
-  return () => listeners.delete(cb);
-}
-function notify() {
-  const u = currentUser();
-  listeners.forEach(cb => { try { cb(u); } catch {} });
+  _listeners.add(cb);
+  init().then((a) => {
+    if (a) {
+      onAuthStateChanged(a, (u) => {
+        _user = u;
+        _listeners.forEach(l => { try { l(u ? u.email : null); } catch {} });
+      });
+    } else {
+      cb(null);
+    }
+  });
+  cb(_user ? _user.email : null);
+  return () => _listeners.delete(cb);
 }

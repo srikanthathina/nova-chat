@@ -111,10 +111,16 @@
       <input id="auth-pw" type="password" placeholder="Password" autocomplete="current-password" />
       <div class="modal-actions">
         <button id="auth-submit" type="button" class="round-btn primary">Sign in</button>
+        <button id="auth-google" type="button" class="round-btn">Sign in with Google</button>
         <button id="auth-cancel" type="button" class="round-btn">Cancel</button>
       </div>
+      <button id="firebase-setup-btn" type="button" class="ghost-btn" style="margin-top:8px;">Firebase setup</button>
+      <div id="firebase-setup" hidden style="margin-top:8px;">
+        <textarea id="firebase-config-input" rows="6" style="width:100%;font-size:12px;" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
+        <button id="firebase-save" type="button" class="round-btn primary" style="margin-top:6px;">Save config</button>
+      </div>
       <p id="auth-status" class="muted"></p>
-      <p class="muted">Accounts are stored in this browser only.</p>
+      <p class="muted">Accounts are stored in Firebase, not this browser.</p>
     </div>
   </div>
 

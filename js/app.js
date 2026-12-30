@@ -3,7 +3,7 @@
 import { renderMarkdown } from './markdown.js';
 import { webSearch, buildSourcesBlock, domainOf } from './web.js';
 import { streamChat } from './llm.js';
-import { signUp, signIn, signOut, currentUser, onAuthChange } from './auth.js';
+import { signUp, signIn, signInGoogle, signOutUser as signOut, currentUser, onAuthChange, setConfig as setFirebaseConfig, getConfig as getFirebaseConfig } from './auth.js';
 
 /* ------------------------------------------------------------------ */
 /* Icons + helpers                                                     */
@@ -75,6 +75,11 @@ const els = {
   authPw: $('#auth-pw'),
   authSubmit: $('#auth-submit'),
   authCancel: $('#auth-cancel'),
+  authGoogle: $('#auth-google'),
+  firebaseSetupBtn: $('#firebase-setup-btn'),
+  firebaseSetup: $('#firebase-setup'),
+  firebaseConfigInput: $('#firebase-config-input'),
+  firebaseSave: $('#firebase-save'),
   authStatus: $('#auth-status'),
   keyModal: $('#key-modal'),
   keyInput: $('#key-input'),
@@ -896,6 +901,26 @@ if (els.authSubmit) els.authSubmit.addEventListener('click', async () => {
     closeAuthModal();
   } catch (e) {
     if (els.authStatus) els.authStatus.textContent = e.message || 'Failed.';
+  }
+});
+if (els.authGoogle) els.authGoogle.addEventListener('click', async () => {
+  try { await signInGoogle(); closeAuthModal(); }
+  catch (e) { if (els.authStatus) els.authStatus.textContent = e.message || 'Failed.'; }
+});
+if (els.firebaseSetupBtn) els.firebaseSetupBtn.addEventListener('click', () => {
+  if (els.firebaseSetup) els.firebaseSetup.hidden = !els.firebaseSetup.hidden;
+  if (els.firebaseConfigInput) {
+    const cfg = getFirebaseConfig();
+    els.firebaseConfigInput.value = cfg ? JSON.stringify(cfg) : '';
+  }
+});
+if (els.firebaseSave) els.firebaseSave.addEventListener('click', () => {
+  try {
+    const cfg = JSON.parse(els.firebaseConfigInput.value.trim());
+    setFirebaseConfig(cfg);
+    if (els.authStatus) els.authStatus.textContent = 'Config saved. You can sign in now.';
+  } catch (e) {
+    if (els.authStatus) els.authStatus.textContent = 'Invalid JSON: ' + (e.message || '');
   }
 });
 
