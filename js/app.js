@@ -67,6 +67,9 @@ const els = {
   themeToggle: $('#theme-toggle'),
   keyBtn: $('#key-btn'),
   authBtn: $('#auth-btn'),
+  userInfo: $('#user-info'),
+  userEmail: $('#user-email'),
+  signoutBtn: $('#signout-btn'),
   authModal: $('#auth-modal'),
   authTitle: $('#auth-title'),
   authSubtitle: $('#auth-subtitle'),
@@ -919,10 +922,8 @@ function openAuthModal(mode) {
   setTimeout(() => els.authEmail && els.authEmail.focus(), 50);
 }
 function closeAuthModal() { if (els.authModal) els.authModal.hidden = true; }
-if (els.authBtn) els.authBtn.addEventListener('click', () => {
-  if (currentUser()) { signOut(); }
-  else { openAuthModal('signin'); }
-});
+if (els.authBtn) els.authBtn.addEventListener('click', () => { openAuthModal('signin'); });
+if (els.signoutBtn) els.signoutBtn.addEventListener('click', () => { signOut(); });
 if (els.authClose) els.authClose.addEventListener('click', closeAuthModal);
 if (els.tabSignin) els.tabSignin.addEventListener('click', () => setAuthMode('signin'));
 if (els.tabSignup) els.tabSignup.addEventListener('click', () => setAuthMode('signup'));
@@ -974,7 +975,14 @@ if (els.firebaseSave) els.firebaseSave.addEventListener('click', () => {
 });
 
 onAuthChange((u) => {
-  if (els.authBtn) els.authBtn.textContent = u ? (u.split('@')[0] + ' · Sign out') : 'Sign in';
+  if (u) {
+    if (els.authBtn) els.authBtn.hidden = true;
+    if (els.userInfo) els.userInfo.hidden = false;
+    if (els.userEmail) els.userEmail.textContent = u;
+  } else {
+    if (els.authBtn) { els.authBtn.hidden = false; els.authBtn.textContent = 'Sign in'; }
+    if (els.userInfo) els.userInfo.hidden = true;
+  }
 });
 
 els.menuBtn.addEventListener('click', openSidebar);
