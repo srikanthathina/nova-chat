@@ -783,9 +783,8 @@ let recognizing = false;
 let recognizer = null;
 if (els.micBtn) {
   if (!SpeechRecognition) {
-    els.micBtn.disabled = true;
-    els.micBtn.title = 'Voice input not supported in this browser (use Chrome or Edge)';
-    els.micBtn.addEventListener('click', () => alert('Voice input needs Chrome or Edge browser.'));
+    // Hide the mic button entirely when the browser cannot do voice input.
+    els.micBtn.hidden = true;
   } else {
     els.micBtn.addEventListener('click', () => {
       if (recognizing) { try { recognizer.stop(); } catch {} return; }
@@ -829,18 +828,19 @@ if (els.micBtn) {
           recognizing = false;
           els.micBtn.classList.remove('recording');
           els.input.placeholder = 'Message Nova…';
-          const txt = (finalText.trim() || lastInterim.trim() || els.input.value.trim());
-          if (txt) {
-            els.input.value = txt;
-            autosize();
-            // Defer submit so recognition fully stops first.
-            setTimeout(() => {
-              const t = els.input.value.trim();
-              if (!t) return;
-              try { submit(t); }
+          // Give the browser a moment to deliver the last result.
+          setTimeout(() => {
+            const txt = (finalText.trim() || lastInterim.trim() || els.input.value.trim());
+            if (txt) {
+              els.input.value = txt;
+              autosize();
+              try { submit(txt); }
               catch (err) { console.warn('voice submit failed', err); alert('Could not send the voice message. Please press Send.'); }
-            }, 150);
-          }
+            } else {
+              // Nothing was captured; keep the input as-is and let the user type.
+              els.input.placeholder = 'Message Nova…';
+            }
+          }, 250);
         };
         recognizer.start();
       } catch (err) { console.warn(err); alert('Could not start voice input.'); }
