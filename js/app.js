@@ -779,7 +779,8 @@ let recognizer = null;
 if (els.micBtn) {
   if (!SpeechRecognition) {
     els.micBtn.disabled = true;
-    els.micBtn.title = 'Voice input not supported in this browser (use Chrome/Edge)';
+    els.micBtn.title = 'Voice input not supported in this browser (use Chrome or Edge)';
+    els.micBtn.addEventListener('click', () => alert('Voice input needs Chrome or Edge browser.'));
   } else {
     els.micBtn.addEventListener('click', () => {
       if (recognizing) { try { recognizer.stop(); } catch {} return; }
@@ -806,7 +807,10 @@ if (els.micBtn) {
         };
         recognizer.onerror = (e) => {
           els.input.placeholder = 'Message Nova…';
-          if (els.authStatus) {}
+          const msg = e.error === 'not-allowed' ? 'Microphone permission denied. Allow mic access and try again.'
+            : e.error === 'no-speech' ? 'No speech heard. Try again.'
+            : 'Voice error: ' + (e.error || 'unknown');
+          alert(msg);
           console.warn('speech error', e.error);
         };
         recognizer.onend = () => {
