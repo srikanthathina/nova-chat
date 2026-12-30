@@ -114,7 +114,7 @@ async function searchBing(query, signal) {
 
 async function searchDuckDuckGo(query, signal) {
   const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
-  const data = JSON.parse(await fetchText(url, { timeout: 7000, signal }));
+  const data = JSON.parse(await fetchText(url, { timeout: 4000, signal }));
   const out = [];
   if (data?.AbstractText) {
     out.push({
@@ -130,16 +130,15 @@ async function searchDuckDuckGo(query, signal) {
 /* ---------------- Wikipedia ---------------- */
 
 async function searchWikipedia(query, signal) {
-  const api = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=3`;
-  const data = JSON.parse(await fetchText(api, { timeout: 8000, signal }));
-  const hits = data?.query?.search || [];
+  const api = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=2`;
+  const data = JSON.parse(await fetchText(api, { timeout: 4000, signal }));
+  const hits = (data?.query?.search || []).slice(0, 2);
   const out = [];
-  for (const h of hits.slice(0, 2)) {
+  await Promise.allSettled(hits.map(async (h) => {
     const pageUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(String(h.title).replace(/ /g, '_'))}`;
-    let extract = '';
     try {
-      const sum = JSON.parse(await fetchText(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(h.title).replace(/ /g, '_'))}`, { timeout: 7000, signal }));
-      extract = sum?.extract || '';
+      const sum = JSON.parse(await fetchText(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(h.title).replace(/ /g, '_'))}`, { timeout: 4000, signal }));
+      const extract = sum?.extract || '';
       out.push({
         title: sum?.title || h.title,
         url: sum?.content_urls?.desktop?.page || pageUrl,
@@ -149,7 +148,7 @@ async function searchWikipedia(query, signal) {
     } catch {
       out.push({ title: h.title, url: pageUrl, snippet: String(h.snippet || '').replace(/<[^>]+>/g, '') });
     }
-  }
+  }));
   return out;
 }
 
@@ -172,7 +171,7 @@ async function readPage(url, signal) {
   if (/\.(pdf|zip|rar|7z|png|jpe?g|gif|webp|svg|mp4|mp3|wav|exe|dmg)(\?|#|$)/i.test(url)) {
     throw new Error('Unsupported page type');
   }
-  const raw = await fetchText(JINA + url, { timeout: 4000, signal });
+  const raw = await fetchText(JINA + url, { timeout: 2000, signal });
   const text = cleanPageText(raw);
   if (text.length < 60) throw new Error('Empty page');
   return text.slice(0, 2600);
@@ -233,7 +232,7 @@ export async function webSearch(query, { signal, onProgress } = {}) {
   if (wiki.status === 'fulfilled') wiki.value.forEach(add);
   if (ddg.status === 'fulfilled') ddg.value.forEach(add);
 
-  let sources = out.slice(0, 4);
+  let sources = out.slice(0, 3);
   if (!sources.length) return [];
 
   // Read the top 3 pages that do not already have full content.
@@ -260,7 +259,7 @@ export async function webSearch(query, { signal, onProgress } = {}) {
 export function buildSourcesBlock(sources) {
   return (sources || [])
     .map((s, i) => {
-      const body = (s.content || s.snippet || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+      const body = (s.content || s.snippet || '').replace(/\s+/g, ' ').trim().slice(0, 400);
       return `[${i + 1}] ${s.title} — ${s.url}\n${body}`;
     })
     .join('\n\n');

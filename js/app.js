@@ -291,6 +291,7 @@ function createAssistantView(chat, msg) {
   let text = '';
   let srcs = Array.isArray(msg.sources) ? msg.sources : [];
   let raf = 0;
+  let lastDraw = 0;
   let follow = true;
 
   const isNearBottom = () =>
@@ -298,11 +299,19 @@ function createAssistantView(chat, msg) {
 
   function draw() {
     raf = 0;
+    lastDraw = performance.now();
     contentEl.innerHTML = renderMarkdown(text, { sources: srcs });
     if (follow) scrollToBottom();
   }
   function paint() {
-    if (!raf) raf = requestAnimationFrame(draw);
+    const now = performance.now();
+    const wait = 120 - (now - lastDraw);
+    if (wait <= 0) {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      raf = requestAnimationFrame(draw);
+    } else if (!raf) {
+      raf = setTimeout(() => { raf = 0; requestAnimationFrame(draw); }, wait);
+    }
   }
 
   // Copy buttons inside code blocks (event delegation survives re-renders).
@@ -397,7 +406,7 @@ function createAssistantView(chat, msg) {
       paint();
     },
     finish(finalText) {
-      if (raf) cancelAnimationFrame(raf);
+      if (raf) { cancelAnimationFrame(raf); clearTimeout(raf); }
       raf = 0;
       if (typeof finalText === 'string') text = finalText;
       draw();
@@ -406,7 +415,7 @@ function createAssistantView(chat, msg) {
       if (follow) scrollToBottom();
     },
     error(message) {
-      if (raf) cancelAnimationFrame(raf);
+      if (raf) { cancelAnimationFrame(raf); clearTimeout(raf); }
       raf = 0;
       clearStatus();
       contentEl.innerHTML = '<div class="error-box"><strong>Something went wrong.</strong><span></span></div>';
@@ -491,7 +500,7 @@ function buildMessages(chat, assistantId, sources) {
   const before = chat.messages
     .slice(0, idx)
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content && m.content.trim())
-    .slice(-12)
+    .slice(-8)
     .map((m) => ({ role: m.role, content: m.content }));
 
   if (sources && sources.length) {
