@@ -417,7 +417,7 @@ a.cite:hover { background: var(--accent); color: var(--accent-ink); }
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
 
-.modal { position: fixed; inset: 0; background: rgba(15, 12, 8, 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; animation: modalFade .18s ease both; }
+.modal { position: fixed; inset: 0; background: rgba(15, 12, 8, 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; animation: modalFade .18s ease both; overflow-y: auto; }
 @keyframes modalFade { from { opacity: 0; } to { opacity: 1; } }
 .modal[hidden] { display: none; }
 .modal-card { background: var(--surface); color: var(--text); padding: 28px; border-radius: 18px; max-width: 440px; width: 100%; box-shadow: 0 24px 60px rgba(0,0,0,.25), 0 2px 8px rgba(0,0,0,.08); border: 1px solid var(--border); position: relative; animation: cardRise .22s ease both; }
@@ -515,3 +515,21 @@ a.cite:hover { background: var(--accent); color: var(--accent-ink); }
 
 .round-btn.recording { background: #e5484d; color: #fff; }
 .round-btn.recording:hover { background: #d93f43; }
+
+/* ---------- Mobile polish ---------- */
+@media (max-width: 480px) {
+  .modal-card { padding: 22px 18px 18px; border-radius: 14px; }
+  .auth-card { padding: 22px 18px 18px; }
+  .auth-title, .modal-card h3 { font-size: 19px; }
+  .auth-submit, .auth-google { padding: 12px; font-size: 14px; }
+  .auth-input-wrap input { font-size: 16px; }
+  .composer-row { gap: 6px; }
+  .chip { padding: 5px 10px; font-size: 12px; }
+  .round-btn { width: 34px; height: 34px; }
+  #messages { padding: 6px 10px 4px; }
+  #composer-wrap { padding: 4px 10px 8px; }
+  .msg.user .bubble { max-width: 92%; font-size: 15px; }
+  .markdown { font-size: 15px; }
+  .empty h1 { font-size: 26px; }
+  .suggestion { padding: 11px 13px; font-size: 13.5px; }
+}
