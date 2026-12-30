@@ -1,9 +1,9 @@
 // js/app.js — Nova chat UI + web-grounded answer pipeline.
 
-import { renderMarkdown } from './markdown.js?v=5';
-import { webSearch, buildSourcesBlock, domainOf } from './web.js?v=5';
-import { streamChat } from './llm.js?v=5';
-import { signUp, signIn, signInGoogle, signOutUser as signOut, currentUser, onAuthChange, setConfig as setFirebaseConfig, getConfig as getFirebaseConfig } from './auth.js?v=5';
+import { renderMarkdown } from './markdown.js?v=6';
+import { webSearch, buildSourcesBlock, domainOf } from './web.js?v=6';
+import { streamChat } from './llm.js?v=6';
+import { signUp, signIn, signInGoogle, signOutUser as signOut, currentUser, onAuthChange, setConfig as setFirebaseConfig, getConfig as getFirebaseConfig } from './auth.js?v=6';
 
 /* ------------------------------------------------------------------ */
 /* Icons + helpers                                                     */
@@ -89,7 +89,8 @@ const els = {
   keyInput: $('#key-input'),
   keySave: $('#key-save'),
   keyClear: $('#key-clear'),
-  keyCancel: $('#key-cancel'),
+  keyClose: $('#key-close'),
+  keyPwToggle: $('#key-pw-toggle'),
   keyStatus: $('#key-status'),
   menuBtn: $('#menu-btn'),
   closeSidebar: $('#close-sidebar'),
@@ -817,11 +818,12 @@ if (els.micBtn) {
         recognizer.onerror = (e) => {
           console.warn('speech error', e.error);
           const msg = e.error === 'not-allowed' ? 'Microphone permission denied. Allow mic access and try again.'
-            : e.error === 'no-speech' ? 'No speech heard. Try again.'
+            : e.error === 'no-speech' ? 'No speech heard. Try speaking louder or closer to the mic.'
             : e.error === 'audio-capture' ? 'No microphone found.'
+            : e.error === 'network' ? 'Voice recognition needs an internet connection to Google servers. Please type your message instead.'
             : 'Voice error: ' + (e.error || 'unknown');
           els.input.placeholder = 'Message Nova…';
-          if (e.error !== 'no-speech' && e.error !== 'aborted') alert(msg);
+          if (e.error !== 'aborted') alert(msg);
         };
         recognizer.onend = () => {
           recognizing = false;
@@ -831,8 +833,13 @@ if (els.micBtn) {
           if (txt) {
             els.input.value = txt;
             autosize();
-            // Defer submit slightly so the UI updates and recognition fully stops.
-            setTimeout(() => { if (els.input.value.trim()) submit(els.input.value.trim()); }, 60);
+            // Defer submit so recognition fully stops first.
+            setTimeout(() => {
+              const t = els.input.value.trim();
+              if (!t) return;
+              try { submit(t); }
+              catch (err) { console.warn('voice submit failed', err); alert('Could not send the voice message. Please press Send.'); }
+            }, 150);
           }
         };
         recognizer.start();
@@ -881,7 +888,13 @@ if (els.keyClear) els.keyClear.addEventListener('click', () => {
   els.keyInput.value = '';
   els.keyStatus.textContent = 'Cleared (using built-in key).';
 });
-if (els.keyCancel) els.keyCancel.addEventListener('click', closeKeyModal);
+if (els.keyClose) els.keyClose.addEventListener('click', closeKeyModal);
+if (els.keyPwToggle) els.keyPwToggle.addEventListener('click', () => {
+  if (!els.keyInput) return;
+  const show = els.keyInput.type === 'password';
+  els.keyInput.type = show ? 'text' : 'password';
+  els.keyPwToggle.setAttribute('aria-label', show ? 'Hide key' : 'Show key');
+});
 if (els.keyModal) els.keyModal.addEventListener('click', (e) => { if (e.target === els.keyModal) closeKeyModal(); });
 
 /* ---------------- Auth modal ---------------- */

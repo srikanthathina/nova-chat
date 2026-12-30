@@ -87,16 +87,32 @@
   </div>
 
   <div id="key-modal" class="modal" hidden>
-    <div class="modal-card">
-      <h3>Free API key (100+ replies/day)</h3>
-      <p>Built-in key already gives 100+ replies/day. Paste your own Gemini or Groq key to override. Gemini: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>. Groq: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console</a>.</p>
-      <input id="key-input" type="password" placeholder="gsk_..." autocomplete="off" />
-      <div class="modal-actions">
-        <button id="key-save" type="button" class="round-btn primary">Save</button>
-        <button id="key-clear" type="button" class="round-btn">Clear</button>
-        <button id="key-cancel" type="button" class="round-btn">Cancel</button>
+    <div class="modal-card auth-card">
+      <button id="key-close" type="button" class="auth-close" aria-label="Close">&times;</button>
+      <div class="auth-brand">
+        <span class="auth-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        </span>
+        <span class="auth-brand-name">API key</span>
       </div>
-      <p id="key-status" class="muted"></p>
+      <h3>Free API key (100+ replies/day)</h3>
+      <p class="auth-subtitle">Built-in key already gives 100+ replies/day. Paste your own Gemini or Groq key to override.</p>
+      <div class="auth-form">
+        <label class="auth-field">
+          <span class="auth-label">Your key</span>
+          <div class="auth-input-wrap">
+            <svg class="auth-input-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            <input id="key-input" type="password" placeholder="gsk_... or AQ..." autocomplete="off" />
+            <button type="button" id="key-pw-toggle" class="auth-pw-toggle" aria-label="Show key">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </label>
+        <p class="muted" style="margin:0;">Gemini: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a> · Groq: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console</a></p>
+        <button id="key-save" type="button" class="auth-submit">Save key</button>
+        <button id="key-clear" type="button" class="auth-secondary-btn" style="width:100%;">Clear (use built-in key)</button>
+      </div>
+      <p id="key-status" class="auth-status" role="status"></p>
     </div>
   </div>
 
@@ -150,6 +166,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=5"></script>
+  <script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>
