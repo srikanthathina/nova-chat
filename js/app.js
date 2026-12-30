@@ -746,22 +746,24 @@ els.themeToggle.addEventListener('click', () => {
 
 function openKeyModal() {
   if (!els.keyInput) return;
-  els.keyInput.value = (typeof localStorage !== 'undefined' && localStorage.getItem('nova.groqKey')) || '';
-  if (els.keyStatus) els.keyStatus.textContent = els.keyInput.value ? 'Key saved.' : 'No key saved (30 replies/day).';
+  let v = '';
+  try { v = localStorage.getItem('nova.apiKey') || localStorage.getItem('nova.geminiKey') || localStorage.getItem('nova.groqKey') || ''; } catch {}
+  els.keyInput.value = v;
+  if (els.keyStatus) els.keyStatus.textContent = v ? 'Key saved.' : 'Using built-in key (100+ replies/day).';
   els.keyModal.hidden = false;
 }
 function closeKeyModal() { if (els.keyModal) els.keyModal.hidden = true; }
 if (els.keyBtn) els.keyBtn.addEventListener('click', openKeyModal);
 if (els.keySave) els.keySave.addEventListener('click', () => {
   const v = els.keyInput.value.trim();
-  try { if (v) localStorage.setItem('nova.groqKey', v); else localStorage.removeItem('nova.groqKey'); } catch {}
-  els.keyStatus.textContent = v ? 'Saved. 100+ replies/day enabled.' : 'Cleared.';
+  try { if (v) localStorage.setItem('nova.apiKey', v); else localStorage.removeItem('nova.apiKey'); } catch {}
+  els.keyStatus.textContent = v ? 'Saved.' : 'Cleared (using built-in key).';
   setTimeout(closeKeyModal, 700);
 });
 if (els.keyClear) els.keyClear.addEventListener('click', () => {
-  try { localStorage.removeItem('nova.groqKey'); } catch {}
+  try { localStorage.removeItem('nova.apiKey'); localStorage.removeItem('nova.geminiKey'); localStorage.removeItem('nova.groqKey'); } catch {}
   els.keyInput.value = '';
-  els.keyStatus.textContent = 'Cleared.';
+  els.keyStatus.textContent = 'Cleared (using built-in key).';
 });
 if (els.keyCancel) els.keyCancel.addEventListener('click', closeKeyModal);
 if (els.keyModal) els.keyModal.addEventListener('click', (e) => { if (e.target === els.keyModal) closeKeyModal(); });
