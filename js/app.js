@@ -3,6 +3,7 @@
 import { renderMarkdown } from './markdown.js';
 import { webSearch, buildSourcesBlock, domainOf } from './web.js';
 import { streamChat } from './llm.js';
+import { signUp, signIn, signOut, currentUser, onAuthChange } from './auth.js';
 
 /* ------------------------------------------------------------------ */
 /* Icons + helpers                                                     */
@@ -65,6 +66,16 @@ const els = {
   newChat: $('#new-chat'),
   themeToggle: $('#theme-toggle'),
   keyBtn: $('#key-btn'),
+  authBtn: $('#auth-btn'),
+  authModal: $('#auth-modal'),
+  authTitle: $('#auth-title'),
+  tabSignin: $('#tab-signin'),
+  tabSignup: $('#tab-signup'),
+  authEmail: $('#auth-email'),
+  authPw: $('#auth-pw'),
+  authSubmit: $('#auth-submit'),
+  authCancel: $('#auth-cancel'),
+  authStatus: $('#auth-status'),
   keyModal: $('#key-modal'),
   keyInput: $('#key-input'),
   keySave: $('#key-save'),
@@ -767,6 +778,49 @@ if (els.keyClear) els.keyClear.addEventListener('click', () => {
 });
 if (els.keyCancel) els.keyCancel.addEventListener('click', closeKeyModal);
 if (els.keyModal) els.keyModal.addEventListener('click', (e) => { if (e.target === els.keyModal) closeKeyModal(); });
+
+/* ---------------- Auth modal ---------------- */
+let authMode = 'signin';
+function setAuthMode(mode) {
+  authMode = mode;
+  const signin = mode === 'signin';
+  if (els.authTitle) els.authTitle.textContent = signin ? 'Sign in' : 'Sign up';
+  if (els.authSubmit) els.authSubmit.textContent = signin ? 'Sign in' : 'Sign up';
+  if (els.tabSignin) els.tabSignin.classList.toggle('primary', signin);
+  if (els.tabSignup) els.tabSignup.classList.toggle('primary', !signin);
+  if (els.authStatus) els.authStatus.textContent = '';
+}
+function openAuthModal(mode) {
+  setAuthMode(mode || 'signin');
+  if (els.authEmail) els.authEmail.value = '';
+  if (els.authPw) els.authPw.value = '';
+  if (els.authModal) els.authModal.hidden = false;
+  setTimeout(() => els.authEmail && els.authEmail.focus(), 50);
+}
+function closeAuthModal() { if (els.authModal) els.authModal.hidden = true; }
+if (els.authBtn) els.authBtn.addEventListener('click', () => {
+  if (currentUser()) { signOut(); }
+  else { openAuthModal('signin'); }
+});
+if (els.tabSignin) els.tabSignin.addEventListener('click', () => setAuthMode('signin'));
+if (els.tabSignup) els.tabSignup.addEventListener('click', () => setAuthMode('signup'));
+if (els.authCancel) els.authCancel.addEventListener('click', closeAuthModal);
+if (els.authModal) els.authModal.addEventListener('click', (e) => { if (e.target === els.authModal) closeAuthModal(); });
+if (els.authSubmit) els.authSubmit.addEventListener('click', async () => {
+  const email = els.authEmail.value;
+  const pw = els.authPw.value;
+  try {
+    if (authMode === 'signup') await signUp(email, pw);
+    else await signIn(email, pw);
+    closeAuthModal();
+  } catch (e) {
+    if (els.authStatus) els.authStatus.textContent = e.message || 'Failed.';
+  }
+});
+
+onAuthChange((u) => {
+  if (els.authBtn) els.authBtn.textContent = u ? (u.split('@')[0] + ' · Sign out') : 'Sign in';
+});
 
 els.menuBtn.addEventListener('click', openSidebar);
 els.closeSidebar.addEventListener('click', closeSidebar);
