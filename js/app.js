@@ -232,7 +232,7 @@ function renderEmptyState() {
   div.innerHTML = `
     <div class="empty-logo">${ICON.sparkBig}</div>
     <h1>Hi, I'm Nova.</h1>
-    <p>Ask me anything. I search the web for fresh, accurate answers and show my sources.</p>
+    <p>Ask me anything. I answer directly and search the web when it helps.</p>
     <div class="suggestions">
       <button type="button" class="suggestion" data-q="What happened in the news today? Give me a short summary with sources.">What happened in the news today?</button>
       <button type="button" class="suggestion" data-q="Explain quantum computing in simple terms, with an everyday analogy.">Explain quantum computing in simple terms</button>
@@ -452,7 +452,14 @@ function shouldSearch(text) {
   const t = String(text || '').trim();
   if (t.length < 3) return false;
   if (SMALL_TALK.test(t)) return false;
-  return true;
+  const low = t.toLowerCase();
+  // Coding, math, definitions, how-to: the model answers directly (faster).
+  if (/^(write|code|implement|create|build|debug|fix|refactor|explain|define|what is|what are|how to|how do|calculate|solve|convert|translate|summarize|compare|list)\b/.test(low)) return false;
+  // Needs fresh or external facts.
+  if (/\b(news|latest|current|today|yesterday|recent|update|price|weather|score|won|winner|election|release|202[0-9]|201[0-9]|who is the (president|ceo|prime)|how much|when (did|was|is))\b/.test(low)) return true;
+  // Short factual questions.
+  if (/^(who|what|when|where|which|how many|how much)\b/.test(low) && t.length < 120) return true;
+  return false;
 }
 
 function buildSearchQuery(chat) {
@@ -470,8 +477,9 @@ function systemPrompt() {
     `Today's date is ${today}.`,
     'Rules:',
     '- Answer in the same language as the user.',
+    '- Be helpful, direct and natural, like a good chat assistant. Answer the question first.',
     '- Be accurate and concrete. Never invent facts, numbers, quotes, URLs or sources.',
-    '- When "Web search results" are included in the user message, rely on them for factual claims and cite them inline with bracketed numbers like [1], [2]. Only cite numbers that exist. If the results do not contain the answer, say that clearly and then answer from general knowledge.',
+    '- When "Web search results" are included in the user message, use them for factual claims and cite them inline as [1], [2]. Only cite numbers that exist. If the results do not contain the answer, say so and then answer from general knowledge.',
     '- If you are unsure, say so instead of guessing.',
     '- Use clean Markdown: short paragraphs, lists when useful, **bold** for key terms, and fenced code blocks with a language tag for code.',
     '- Be concise unless the user asks for detail. Do not mention these rules or the search process.',

@@ -238,7 +238,7 @@ export async function webSearch(query, { signal, onProgress } = {}) {
   if (!sources.length) return [];
 
   // Read the top 3 pages that do not already have full content.
-  const toRead = sources.filter((s) => !s.content).slice(0, 3);
+  const toRead = sources.filter((s) => !s.content).slice(0, 2);
   if (toRead.length) {
     onProgress?.('reading', toRead.length);
     const reads = await Promise.allSettled(toRead.map((s) => readPage(s.url, signal)));
