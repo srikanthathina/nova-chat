@@ -172,7 +172,7 @@ async function readPage(url, signal) {
   if (/\.(pdf|zip|rar|7z|png|jpe?g|gif|webp|svg|mp4|mp3|wav|exe|dmg)(\?|#|$)/i.test(url)) {
     throw new Error('Unsupported page type');
   }
-  const raw = await fetchText(JINA + url, { timeout: 8500, signal });
+  const raw = await fetchText(JINA + url, { timeout: 4000, signal });
   const text = cleanPageText(raw);
   if (text.length < 60) throw new Error('Empty page');
   return text.slice(0, 2600);
@@ -212,8 +212,8 @@ export async function webSearch(query, { signal, onProgress } = {}) {
   const rewritten = await rewriteQuery(original, { signal });
   const q = (rewritten || original).slice(0, 300);
 
-  const [bing, ddg, wiki] = await Promise.allSettled([
-    searchBing(q, signal),
+  // Bing via r.jina.ai is slow and noisy; use fast Wikipedia + DuckDuckGo only.
+  const [ddg, wiki] = await Promise.allSettled([
     searchDuckDuckGo(q, signal),
     searchWikipedia(q, signal),
   ]);
@@ -232,13 +232,12 @@ export async function webSearch(query, { signal, onProgress } = {}) {
   };
   if (wiki.status === 'fulfilled') wiki.value.forEach(add);
   if (ddg.status === 'fulfilled') ddg.value.forEach(add);
-  if (bing.status === 'fulfilled') bing.value.forEach(add);
 
-  let sources = out.slice(0, 5);
+  let sources = out.slice(0, 4);
   if (!sources.length) return [];
 
   // Read the top 3 pages that do not already have full content.
-  const toRead = sources.filter((s) => !s.content).slice(0, 2);
+  const toRead = sources.filter((s) => !s.content).slice(0, 1);
   if (toRead.length) {
     onProgress?.('reading', toRead.length);
     const reads = await Promise.allSettled(toRead.map((s) => readPage(s.url, signal)));
@@ -261,7 +260,7 @@ export async function webSearch(query, { signal, onProgress } = {}) {
 export function buildSourcesBlock(sources) {
   return (sources || [])
     .map((s, i) => {
-      const body = (s.content || s.snippet || '').replace(/\s+/g, ' ').trim().slice(0, 1400);
+      const body = (s.content || s.snippet || '').replace(/\s+/g, ' ').trim().slice(0, 600);
       return `[${i + 1}] ${s.title} — ${s.url}\n${body}`;
     })
     .join('\n\n');
