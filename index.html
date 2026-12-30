@@ -34,6 +34,7 @@
 
       <div class="sidebar-foot">
         <button id="theme-toggle" type="button" class="ghost-btn" aria-label="Toggle dark mode"></button>
+        <button id="key-btn" type="button" class="ghost-btn" aria-label="API key for 100+ replies a day">Key</button>
       </div>
     </aside>
 
@@ -75,6 +76,20 @@
         <p class="disclaimer">Nova searches the web and cites its sources, but it can still make mistakes. Check important facts.</p>
       </footer>
     </main>
+  </div>
+
+  <div id="key-modal" class="modal" hidden>
+    <div class="modal-card">
+      <h3>Free API key (100+ replies/day)</h3>
+      <p>Get a free key from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a> (14,400/day free). Paste it below. Leave empty to use the built-in 30/day limit.</p>
+      <input id="key-input" type="password" placeholder="gsk_..." autocomplete="off" />
+      <div class="modal-actions">
+        <button id="key-save" type="button" class="round-btn primary">Save</button>
+        <button id="key-clear" type="button" class="round-btn">Clear</button>
+        <button id="key-cancel" type="button" class="round-btn">Cancel</button>
+      </div>
+      <p id="key-status" class="muted"></p>
+    </div>
   </div>
 
   <script type="module" src="js/app.js"></script>

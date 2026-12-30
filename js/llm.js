@@ -1,21 +1,27 @@
 // js/llm.js — streaming chat completion client.
-// Default provider is Pollinations' free, keyless OpenAI-compatible endpoint
-// (CORS enabled, no API key needed). Swap ENDPOINT/MODEL to use any OpenAI-compatible API.
+// Default provider is Pollinations (free, keyless, 30 replies/day).
+// If the user saves a free Groq API key (14,400/day), use Groq instead.
 
-const ENDPOINT = 'https://text.pollinations.ai/openai';
-const MODEL = 'openai-fast';
+const POLLINATIONS_ENDPOINT = 'https://text.pollinations.ai/openai';
+const POLLINATIONS_MODEL = 'openai-fast';
 
-/**
- * Stream a chat completion. Calls onDelta(textChunk) for each token chunk.
- * Throws on HTTP errors, model errors, or abort (err.name === 'AbortError').
- */
-export async function streamChat(messages, { signal, onDelta, maxTokens = 300 } = {}) {
-  const res = await fetch(ENDPOINT, {
+const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_MODEL = 'llama-3.1-8b-instant';
+
+function getKey() {
+  try { return (typeof localStorage !== 'undefined' && localStorage.getItem('nova.groqKey')) || ''; }
+  catch { return ''; }
+}
+
+async function runStream(endpoint, model, messages, { signal, onDelta, maxTokens, key }) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (key) headers['Authorization'] = `Bearer ${key}`;
+  const res = await fetch(endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     signal,
     body: JSON.stringify({
-      model: MODEL,
+      model,
       stream: true,
       temperature: 0.35,
       max_tokens: maxTokens,
@@ -33,7 +39,6 @@ export async function streamChat(messages, { signal, onDelta, maxTokens = 300 } 
 
   const type = res.headers.get('content-type') || '';
 
-  // Some gateways answer with a plain JSON completion even when stream=true.
   if (!type.includes('event-stream')) {
     const raw = await res.text();
     let out = '';
@@ -75,4 +80,18 @@ export async function streamChat(messages, { signal, onDelta, maxTokens = 300 } 
   } finally {
     try { reader.releaseLock(); } catch { /* ignore */ }
   }
+}
+
+export async function streamChat(messages, { signal, onDelta, maxTokens = 300 } = {}) {
+  const key = getKey();
+  if (key) {
+    try {
+      await runStream(GROQ_ENDPOINT, GROQ_MODEL, messages, { signal, onDelta, maxTokens, key });
+      return;
+    } catch (err) {
+      // Fall back to Pollinations on auth/rate errors.
+      if (err?.status !== 401 && err?.status !== 429) throw err;
+    }
+  }
+  await runStream(POLLINATIONS_ENDPOINT, POLLINATIONS_MODEL, messages, { signal, onDelta, maxTokens, key: '' });
 }

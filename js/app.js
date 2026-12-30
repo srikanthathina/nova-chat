@@ -64,6 +64,13 @@ const els = {
   chatList: $('#chat-list'),
   newChat: $('#new-chat'),
   themeToggle: $('#theme-toggle'),
+  keyBtn: $('#key-btn'),
+  keyModal: $('#key-modal'),
+  keyInput: $('#key-input'),
+  keySave: $('#key-save'),
+  keyClear: $('#key-clear'),
+  keyCancel: $('#key-cancel'),
+  keyStatus: $('#key-status'),
   menuBtn: $('#menu-btn'),
   closeSidebar: $('#close-sidebar'),
   chatTitle: $('#chat-title'),
@@ -736,6 +743,28 @@ els.themeToggle.addEventListener('click', () => {
   applyTheme();
   savePrefs();
 });
+
+function openKeyModal() {
+  if (!els.keyInput) return;
+  els.keyInput.value = (typeof localStorage !== 'undefined' && localStorage.getItem('nova.groqKey')) || '';
+  if (els.keyStatus) els.keyStatus.textContent = els.keyInput.value ? 'Key saved.' : 'No key saved (30 replies/day).';
+  els.keyModal.hidden = false;
+}
+function closeKeyModal() { if (els.keyModal) els.keyModal.hidden = true; }
+if (els.keyBtn) els.keyBtn.addEventListener('click', openKeyModal);
+if (els.keySave) els.keySave.addEventListener('click', () => {
+  const v = els.keyInput.value.trim();
+  try { if (v) localStorage.setItem('nova.groqKey', v); else localStorage.removeItem('nova.groqKey'); } catch {}
+  els.keyStatus.textContent = v ? 'Saved. 100+ replies/day enabled.' : 'Cleared.';
+  setTimeout(closeKeyModal, 700);
+});
+if (els.keyClear) els.keyClear.addEventListener('click', () => {
+  try { localStorage.removeItem('nova.groqKey'); } catch {}
+  els.keyInput.value = '';
+  els.keyStatus.textContent = 'Cleared.';
+});
+if (els.keyCancel) els.keyCancel.addEventListener('click', closeKeyModal);
+if (els.keyModal) els.keyModal.addEventListener('click', (e) => { if (e.target === els.keyModal) closeKeyModal(); });
 
 els.menuBtn.addEventListener('click', openSidebar);
 els.closeSidebar.addEventListener('click', closeSidebar);
