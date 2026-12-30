@@ -986,12 +986,12 @@ if (els.firebaseSave) els.firebaseSave.addEventListener('click', () => {
 
 onAuthChange((u) => {
   if (u) {
-    if (els.authBtn) els.authBtn.hidden = true;
-    if (els.userInfo) els.userInfo.hidden = false;
+    if (els.authBtn) els.authBtn.style.display = 'none';
+    if (els.userInfo) els.userInfo.style.display = 'flex';
     if (els.userEmail) els.userEmail.textContent = u;
   } else {
-    if (els.authBtn) { els.authBtn.hidden = false; els.authBtn.textContent = 'Sign in'; }
-    if (els.userInfo) els.userInfo.hidden = true;
+    if (els.authBtn) { els.authBtn.style.display = ''; els.authBtn.textContent = 'Sign in'; }
+    if (els.userInfo) els.userInfo.style.display = 'none';
   }
 });
 
