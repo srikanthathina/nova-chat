@@ -2,7 +2,7 @@
 // Uses Firebase when configured (cross-device, passwords not in browser).
 // Falls back to local accounts in this browser when Firebase is not configured.
 
-import { firebaseConfig as fileConfig } from './firebase-config.js';
+const fileConfig = null; // paste your Firebase config via the Sign in dialog -> Firebase setup
 
 const CONFIG_KEY = 'nova.firebaseConfig';
 const LOCAL_USERS_KEY = 'nova.localUsers';
