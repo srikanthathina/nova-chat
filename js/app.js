@@ -91,6 +91,8 @@ const els = {
   input: $('#input'),
   sendBtn: $('#send'),
   stopBtn: $('#stop'),
+  micBtn: $('#mic-btn'),
+  voiceToggle: $('#voice-toggle'),
   webToggle: $('#web-toggle'),
 };
 
@@ -102,6 +104,7 @@ const state = {
   abort: null,
   webSearch: true,
   theme: 'light',
+  voiceOutput: false,
 };
 
 /* ------------------------------------------------------------------ */
@@ -140,6 +143,7 @@ function loadState() {
   try {
     const p = JSON.parse(localStorage.getItem(STORAGE.prefs) || '{}');
     if (typeof p.webSearch === 'boolean') state.webSearch = p.webSearch;
+    if (typeof p.voiceOutput === 'boolean') state.voiceOutput = p.voiceOutput;
     if (p.theme === 'dark' || p.theme === 'light') state.theme = p.theme;
   } catch { /* ignore */ }
 }
@@ -151,7 +155,7 @@ function saveChats() {
 }
 function savePrefs() {
   try {
-    localStorage.setItem(STORAGE.prefs, JSON.stringify({ webSearch: state.webSearch, theme: state.theme }));
+    localStorage.setItem(STORAGE.prefs, JSON.stringify({ webSearch: state.webSearch, theme: state.theme, voiceOutput: state.voiceOutput }));
   } catch { /* ignore */ }
 }
 
@@ -174,6 +178,10 @@ function closeSidebar() { els.sidebar.classList.remove('open'); els.scrim.classL
 function applyPrefsToUi() {
   els.webToggle.classList.toggle('active', state.webSearch);
   els.webToggle.setAttribute('aria-pressed', String(state.webSearch));
+  if (els.voiceToggle) {
+    els.voiceToggle.classList.toggle('active', state.voiceOutput);
+    els.voiceToggle.setAttribute('aria-pressed', String(state.voiceOutput));
+  }
   els.webToggle.title = state.webSearch
     ? 'Web search is on — answers use live sources'
     : 'Web search is off — answers come from the model only';
@@ -620,6 +628,7 @@ async function runAssistant(chat) {
     assistant.content = acc;
     assistant.status = 'done';
     view.finish(acc);
+    speak(acc);
   } catch (err) {
     if (isAbort(err) || ctrl.signal.aborted) {
       assistant.status = 'stopped';
@@ -748,6 +757,78 @@ els.webToggle.addEventListener('click', () => {
   applyPrefsToUi();
   savePrefs();
 });
+
+if (els.voiceToggle) {
+  els.voiceToggle.addEventListener('click', () => {
+    state.voiceOutput = !state.voiceOutput;
+    applyPrefsToUi();
+    savePrefs();
+    if (!state.voiceOutput) { try { speechSynthesis.cancel(); } catch {} }
+  });
+}
+
+// Voice input (speech-to-text)
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognizing = false;
+let recognizer = null;
+if (els.micBtn) {
+  if (!SpeechRecognition) {
+    els.micBtn.disabled = true;
+    els.micBtn.title = 'Voice input not supported in this browser (use Chrome/Edge)';
+  } else {
+    els.micBtn.addEventListener('click', () => {
+      if (recognizing) { try { recognizer.stop(); } catch {} return; }
+      try {
+        recognizer = new SpeechRecognition();
+        recognizer.lang = navigator.language || 'en-US';
+        recognizer.interimResults = true;
+        recognizer.continuous = false;
+        let finalText = '';
+        recognizer.onstart = () => {
+          recognizing = true;
+          els.micBtn.classList.add('recording');
+          els.input.placeholder = 'Listening…';
+        };
+        recognizer.onresult = (e) => {
+          let interim = '';
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const t = e.results[i][0].transcript;
+            if (e.results[i].isFinal) finalText += t + ' ';
+            else interim += t;
+          }
+          els.input.value = (finalText + interim).trim();
+          autosize();
+        };
+        recognizer.onerror = (e) => {
+          els.input.placeholder = 'Message Nova…';
+          if (els.authStatus) {}
+          console.warn('speech error', e.error);
+        };
+        recognizer.onend = () => {
+          recognizing = false;
+          els.micBtn.classList.remove('recording');
+          els.input.placeholder = 'Message Nova…';
+          const txt = els.input.value.trim();
+          if (txt) submit(txt);
+        };
+        recognizer.start();
+      } catch (err) { console.warn(err); }
+    });
+  }
+}
+
+// Text-to-speech for replies
+function speak(text) {
+  if (!state.voiceOutput) return;
+  if (!('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/[#*`_\[\]]/g, ''));
+    u.lang = navigator.language || 'en-US';
+    u.rate = 1.05;
+    speechSynthesis.speak(u);
+  } catch { /* ignore */ }
+}
 
 els.themeToggle.addEventListener('click', () => {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';

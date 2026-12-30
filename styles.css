@@ -427,3 +427,5 @@ a.cite:hover { background: var(--accent); color: var(--accent-ink); }
 .muted { color: #888; font-size: 12px; margin-top: 8px; }
 
 .auth-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+
+.round-btn.recording { background: #e5484d; color: #fff; }
