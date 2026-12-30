@@ -1,9 +1,9 @@
 // js/app.js — Nova chat UI + web-grounded answer pipeline.
 
-import { renderMarkdown } from './markdown.js?v=6';
-import { webSearch, buildSourcesBlock, domainOf } from './web.js?v=6';
-import { streamChat } from './llm.js?v=6';
-import { signUp, signIn, signInGoogle, signOutUser as signOut, currentUser, onAuthChange, setConfig as setFirebaseConfig, getConfig as getFirebaseConfig } from './auth.js?v=6';
+import { renderMarkdown } from './markdown.js?v=7';
+import { webSearch, buildSourcesBlock, domainOf } from './web.js?v=7';
+import { streamChat } from './llm.js?v=7';
+import { signUp, signIn, signInGoogle, signOutUser as signOut, currentUser, onAuthChange, setConfig as setFirebaseConfig, getConfig as getFirebaseConfig } from './auth.js?v=7';
 
 /* ------------------------------------------------------------------ */
 /* Icons + helpers                                                     */
@@ -915,6 +915,13 @@ function setAuthMode(mode) {
   if (els.authStatus) els.authStatus.className = 'auth-status';
 }
 function openAuthModal(mode) {
+  const u = currentUser();
+  if (u) {
+    // Already signed in: do not ask for password again.
+    if (els.authStatus) { els.authStatus.textContent = 'Already signed in as ' + u + '. Use Sign out in the sidebar to switch accounts.'; els.authStatus.className = 'auth-status'; }
+    if (els.authModal) els.authModal.hidden = false;
+    return;
+  }
   setAuthMode(mode || 'signin');
   if (els.authEmail) els.authEmail.value = '';
   if (els.authPw) els.authPw.value = '';
@@ -923,7 +930,10 @@ function openAuthModal(mode) {
 }
 function closeAuthModal() { if (els.authModal) els.authModal.hidden = true; }
 if (els.authBtn) els.authBtn.addEventListener('click', () => { openAuthModal('signin'); });
-if (els.signoutBtn) els.signoutBtn.addEventListener('click', () => { signOut(); });
+if (els.signoutBtn) els.signoutBtn.addEventListener('click', async () => {
+  try { await signOut(); }
+  catch (err) { console.warn('sign out failed', err); alert('Could not sign out. ' + (err?.message || '')); }
+});
 if (els.authClose) els.authClose.addEventListener('click', closeAuthModal);
 if (els.tabSignin) els.tabSignin.addEventListener('click', () => setAuthMode('signin'));
 if (els.tabSignup) els.tabSignup.addEventListener('click', () => setAuthMode('signup'));
