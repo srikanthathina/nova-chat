@@ -1,9 +1,9 @@
 // js/app.js — Nova chat UI + web-grounded answer pipeline.
 
-import { renderMarkdown } from './markdown.js?v=7';
-import { webSearch, buildSourcesBlock, domainOf } from './web.js?v=7';
-import { streamChat } from './llm.js?v=7';
-import { signUp, signIn, signInGoogle, signOutUser as signOut, currentUser, onAuthChange, setConfig as setFirebaseConfig, getConfig as getFirebaseConfig } from './auth.js?v=7';
+import { renderMarkdown } from './markdown.js?v=8';
+import { webSearch, buildSourcesBlock, domainOf } from './web.js?v=8';
+import { streamChat } from './llm.js?v=8';
+import { signUp, signIn, signInGoogle, signOutUser as signOut, currentUser, onAuthChange, setConfig as setFirebaseConfig, getConfig as getFirebaseConfig } from './auth.js?v=8';
 
 /* ------------------------------------------------------------------ */
 /* Icons + helpers                                                     */
