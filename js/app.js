@@ -1,9 +1,9 @@
 // js/app.js — Nova chat UI + web-grounded answer pipeline.
 
-import { renderMarkdown } from './markdown.js?v=4';
-import { webSearch, buildSourcesBlock, domainOf } from './web.js?v=4';
-import { streamChat } from './llm.js?v=4';
-import { signUp, signIn, signInGoogle, signOutUser as signOut, currentUser, onAuthChange, setConfig as setFirebaseConfig, getConfig as getFirebaseConfig } from './auth.js?v=4';
+import { renderMarkdown } from './markdown.js?v=5';
+import { webSearch, buildSourcesBlock, domainOf } from './web.js?v=5';
+import { streamChat } from './llm.js?v=5';
+import { signUp, signIn, signInGoogle, signOutUser as signOut, currentUser, onAuthChange, setConfig as setFirebaseConfig, getConfig as getFirebaseConfig } from './auth.js?v=5';
 
 /* ------------------------------------------------------------------ */
 /* Icons + helpers                                                     */
@@ -69,10 +69,14 @@ const els = {
   authBtn: $('#auth-btn'),
   authModal: $('#auth-modal'),
   authTitle: $('#auth-title'),
+  authSubtitle: $('#auth-subtitle'),
+  authClose: $('#auth-close'),
+  authForm: $('#auth-form'),
   tabSignin: $('#tab-signin'),
   tabSignup: $('#tab-signup'),
   authEmail: $('#auth-email'),
   authPw: $('#auth-pw'),
+  authPwToggle: $('#auth-pw-toggle'),
   authSubmit: $('#auth-submit'),
   authCancel: $('#auth-cancel'),
   authGoogle: $('#auth-google'),
@@ -789,11 +793,15 @@ if (els.micBtn) {
         recognizer.lang = navigator.language || 'en-US';
         recognizer.interimResults = true;
         recognizer.continuous = false;
+        recognizer.maxAlternatives = 1;
         let finalText = '';
+        let lastInterim = '';
         recognizer.onstart = () => {
           recognizing = true;
           els.micBtn.classList.add('recording');
-          els.input.placeholder = 'Listening…';
+          els.input.placeholder = 'Listening… speak now';
+          finalText = '';
+          lastInterim = '';
         };
         recognizer.onresult = (e) => {
           let interim = '';
@@ -802,26 +810,33 @@ if (els.micBtn) {
             if (e.results[i].isFinal) finalText += t + ' ';
             else interim += t;
           }
+          lastInterim = interim;
           els.input.value = (finalText + interim).trim();
           autosize();
         };
         recognizer.onerror = (e) => {
-          els.input.placeholder = 'Message Nova…';
+          console.warn('speech error', e.error);
           const msg = e.error === 'not-allowed' ? 'Microphone permission denied. Allow mic access and try again.'
             : e.error === 'no-speech' ? 'No speech heard. Try again.'
+            : e.error === 'audio-capture' ? 'No microphone found.'
             : 'Voice error: ' + (e.error || 'unknown');
-          alert(msg);
-          console.warn('speech error', e.error);
+          els.input.placeholder = 'Message Nova…';
+          if (e.error !== 'no-speech' && e.error !== 'aborted') alert(msg);
         };
         recognizer.onend = () => {
           recognizing = false;
           els.micBtn.classList.remove('recording');
           els.input.placeholder = 'Message Nova…';
-          const txt = els.input.value.trim();
-          if (txt) submit(txt);
+          const txt = (finalText.trim() || lastInterim.trim() || els.input.value.trim());
+          if (txt) {
+            els.input.value = txt;
+            autosize();
+            // Defer submit slightly so the UI updates and recognition fully stops.
+            setTimeout(() => { if (els.input.value.trim()) submit(els.input.value.trim()); }, 60);
+          }
         };
         recognizer.start();
-      } catch (err) { console.warn(err); }
+      } catch (err) { console.warn(err); alert('Could not start voice input.'); }
     });
   }
 }
@@ -874,11 +889,14 @@ let authMode = 'signin';
 function setAuthMode(mode) {
   authMode = mode;
   const signin = mode === 'signin';
-  if (els.authTitle) els.authTitle.textContent = signin ? 'Sign in' : 'Sign up';
-  if (els.authSubmit) els.authSubmit.textContent = signin ? 'Sign in' : 'Sign up';
-  if (els.tabSignin) els.tabSignin.classList.toggle('primary', signin);
-  if (els.tabSignup) els.tabSignup.classList.toggle('primary', !signin);
+  if (els.authTitle) els.authTitle.textContent = signin ? 'Welcome back' : 'Create your account';
+  if (els.authSubtitle) els.authSubtitle.textContent = signin ? 'Sign in to sync your chats and preferences.' : 'Sign up to save your chats across devices.';
+  if (els.authSubmit) els.authSubmit.textContent = signin ? 'Sign in' : 'Create account';
+  if (els.tabSignin) els.tabSignin.classList.toggle('active', signin);
+  if (els.tabSignup) els.tabSignup.classList.toggle('active', !signin);
+  if (els.authPw) els.authPw.autocomplete = signin ? 'current-password' : 'new-password';
   if (els.authStatus) els.authStatus.textContent = '';
+  if (els.authStatus) els.authStatus.className = 'auth-status';
 }
 function openAuthModal(mode) {
   setAuthMode(mode || 'signin');
@@ -892,39 +910,53 @@ if (els.authBtn) els.authBtn.addEventListener('click', () => {
   if (currentUser()) { signOut(); }
   else { openAuthModal('signin'); }
 });
+if (els.authClose) els.authClose.addEventListener('click', closeAuthModal);
 if (els.tabSignin) els.tabSignin.addEventListener('click', () => setAuthMode('signin'));
 if (els.tabSignup) els.tabSignup.addEventListener('click', () => setAuthMode('signup'));
-if (els.authCancel) els.authCancel.addEventListener('click', closeAuthModal);
 if (els.authModal) els.authModal.addEventListener('click', (e) => { if (e.target === els.authModal) closeAuthModal(); });
-if (els.authSubmit) els.authSubmit.addEventListener('click', async () => {
+if (els.authForm) els.authForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
   const email = els.authEmail.value;
   const pw = els.authPw.value;
+  if (els.authStatus) { els.authStatus.textContent = ''; els.authStatus.className = 'auth-status'; }
+  if (els.authSubmit) { els.authSubmit.disabled = true; els.authSubmit.textContent = authMode === 'signup' ? 'Creating…' : 'Signing in…'; }
   try {
     if (authMode === 'signup') await signUp(email, pw);
     else await signIn(email, pw);
     closeAuthModal();
   } catch (e) {
-    if (els.authStatus) els.authStatus.textContent = e.message || 'Failed.';
+    if (els.authStatus) { els.authStatus.textContent = e.message || 'Failed.'; els.authStatus.className = 'auth-status error'; }
+  } finally {
+    if (els.authSubmit) {
+      els.authSubmit.disabled = false;
+      els.authSubmit.textContent = authMode === 'signup' ? 'Create account' : 'Sign in';
+    }
   }
+});
+if (els.authPwToggle) els.authPwToggle.addEventListener('click', () => {
+  if (!els.authPw) return;
+  const show = els.authPw.type === 'password';
+  els.authPw.type = show ? 'text' : 'password';
+  els.authPwToggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
 });
 if (els.authGoogle) els.authGoogle.addEventListener('click', async () => {
   try { await signInGoogle(); closeAuthModal(); }
-  catch (e) { if (els.authStatus) els.authStatus.textContent = e.message || 'Failed.'; }
+  catch (e) { if (els.authStatus) { els.authStatus.textContent = e.message || 'Failed.'; els.authStatus.className = 'auth-status error'; } }
 });
-if (els.firebaseSetupBtn) els.firebaseSetupBtn.addEventListener('click', () => {
-  if (els.firebaseSetup) els.firebaseSetup.hidden = !els.firebaseSetup.hidden;
-  if (els.firebaseConfigInput) {
+const fbDetails = document.querySelector('.auth-firebase-setup');
+if (fbDetails) fbDetails.addEventListener('toggle', () => {
+  if (fbDetails.open && els.firebaseConfigInput) {
     const cfg = getFirebaseConfig();
-    els.firebaseConfigInput.value = cfg ? JSON.stringify(cfg) : '';
+    els.firebaseConfigInput.value = cfg ? JSON.stringify(cfg, null, 2) : '';
   }
 });
 if (els.firebaseSave) els.firebaseSave.addEventListener('click', () => {
   try {
     const cfg = JSON.parse(els.firebaseConfigInput.value.trim());
     setFirebaseConfig(cfg);
-    if (els.authStatus) els.authStatus.textContent = 'Config saved. You can sign in now.';
+    if (els.authStatus) { els.authStatus.textContent = 'Config saved. You can sign in now.'; els.authStatus.className = 'auth-status success'; }
   } catch (e) {
-    if (els.authStatus) els.authStatus.textContent = 'Invalid JSON: ' + (e.message || '');
+    if (els.authStatus) { els.authStatus.textContent = 'Invalid JSON: ' + (e.message || ''); els.authStatus.className = 'auth-status error'; }
   }
 });
 
